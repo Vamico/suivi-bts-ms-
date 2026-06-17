@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>BTS MS - Suivi des competences</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.development.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.development.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body,#root{height:100%;height:-webkit-fill-available;}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#f0f2f5;color:#1a1a2e;font-size:14px;}
+input{font-family:inherit;font-size:14px;color:#1a1a2e;background:#fff;border:1px solid #d1d5db;border-radius:8px;padding:8px 12px;outline:none;width:100%;transition:border .15s;}
+input:focus{border-color:#3b82f6;}
+button{font-family:inherit;cursor:pointer;-webkit-appearance:none;}
+.card{background:#fff;border-radius:12px;border:1px solid #e5e7eb;padding:1rem;}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;}
+.overlay.on{display:block;}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;display:flex;align-items:center;justify-content:center;padding:1rem;}
+.modal{background:#fff;border-radius:14px;padding:1.5rem;max-width:500px;width:100%;max-height:92vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.3);}
+#sidebar{position:fixed;top:0;left:0;height:100%;width:260px;background:#1a2332;z-index:50;transform:translateX(-100%);transition:transform .25s;overflow-y:auto;}
+#sidebar.on{transform:translateX(0);}
+@media(min-width:768px){
+  .overlay.on{display:none;}
+  #sidebar{position:relative;transform:none!important;width:195px;flex-shrink:0;}
+  .app-body{display:flex;flex:1;overflow:hidden;}
+}
+.crit-row{display:grid;grid-template-columns:46px 1fr;gap:6px;align-items:start;padding:7px 12px;}
+.crit-btns{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap;}
+@media(min-width:580px){.crit-row{grid-template-columns:46px 1fr auto;align-items:center;}.crit-btns{margin-top:0;flex-wrap:nowrap;}}
+.cbtn{min-width:36px;min-height:34px;font-size:10px;font-weight:700;border-radius:6px;border:2px solid #e5e7eb;background:#fff;color:#9ca3af;transition:all .1s;cursor:pointer;font-family:inherit;}
+.cbtn.s-NM{background:#dc2626;border-color:#dc2626;color:#fff;}
+.cbtn.s-IM{background:#f59e0b;border-color:#f59e0b;color:#fff;}
+.cbtn.s-M{background:#22c55e;border-color:#22c55e;color:#fff;}
+.cbtn.s-BM{background:#16a34a;border-color:#16a34a;color:#fff;}
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:2px;}
+@media print{#sidebar,.overlay,#topbar,.np{display:none!important;}body{background:#fff;}}
+
+</style>
+</head>
+<body>
+<div id="root"></div>
+<input type="file" id="file-import" accept=".json" style="display:none"/>
+<script type="text/babel" data-presets="react">
+
+const LEVELS=[
+  {key:"",  short:"-",  label:"Non evaluee",              pct:null,bg:"#f3f4f6",fg:"#6b7280"},
+  {key:"NM",short:"NM", label:"Non maitrisee",            pct:0,   bg:"#fee2e2",fg:"#991b1b"},
+  {key:"IM",short:"IM", label:"Insuffisamment maitrisee", pct:0.33,bg:"#fef3c7",fg:"#92400e"},
+  {key:"M", short:"M",  label:"Maitrisee",                pct:0.66,bg:"#dcfce7",fg:"#166634"},
+  {key:"BM",short:"BM", label:"Bien maitrisee",           pct:1,   bg:"#bbf7d0",fg:"#14532d"},
+];
+const CC={
+  C1:{bg:"#1F4E79",light:"#dbeafe",mid:"#2563eb"},
+  C2:{bg:"#375623",light:"#dcfce7",mid:"#16a34a"},
+  C3:{bg:"#7B2C2C",light:"#fee2e2",mid:"#dc2626"},
+  C4:{bg:"#7030A0",light:"#f3e8ff",mid:"#9333ea"},
+  C5:{bg:"#833C00",light:"#fef9c3",mid:"#ca8a04"}
+};
+const CL={
+  C1:"C1 - Maintenance corrective",
+  C2:"C2 - Maintenance preventive",
+  C3:"C3 - Maintenance ameliorative",
+  C4:"C4 - Integration d un bien",
+  C5:"C5 - Organisation de la maintenance"
+};
+const SC=[
+  {code:"C11",p:"C1",lbl:"Appliquer le plan d une demarche d investigation",cr:[
+    {c:"C11-1",l:"Les informations collectees sont pertinentes, classifiees"},
+    {c:"C11-2",l:"Les hypotheses emises sont pertinentes en conformite avec le constat de defaillance"},
+    {c:"C11-3",l:"La hierarchisation des hypotheses est logique"},
+    {c:"C11-4",l:"Les points de test et de controle sont identifies"},
+    {c:"C11-5",l:"Les appareils de mesure et de controle sont correctement choisis et mis en oeuvre"},
+    {c:"C11-6",l:"La chronologie des tests, mesures, controle est pertinente et justifiee"},
+    {c:"C11-7",l:"La fonction defaillante est identifiee"},
+    {c:"C11-8",l:"Les parties defaillantes de la chaine d information et/ou de puissance sont localisees"},
+    {c:"C11-9",l:"Les composants potentiellement defaillants de la chaine sont localises"},
+    {c:"C11-10",l:"La cause de la defaillance est plausible"}]},
+  {code:"C12",p:"C1",lbl:"Retablir la fonction d un bien",cr:[
+    {c:"C12-1",l:"La depose/repose est effectuee suivant les regles QHSE"},
+    {c:"C12-2",l:"La procedure ou regle associee est respectee"},
+    {c:"C12-3",l:"L adaptation est operationnelle, le composant est adapte au bien"},
+    {c:"C12-4",l:"La reparation d elements est effectuee suivant les regles QHSE"},
+    {c:"C12-5",l:"La reparation du bien a ete effectuee dans un temps minimum"},
+    {c:"C12-6",l:"Les parametrages sont conformes aux attendus"},
+    {c:"C12-7",l:"Les procedures de remise en service sont respectees"},
+    {c:"C12-8",l:"Le bien est operationnel"},
+    {c:"C12-9",l:"Les conditions de demarrage sont verifiees"}]},
+  {code:"C13",p:"C1",lbl:"Mettre en service et/ou a l arret un bien",cr:[
+    {c:"C13-1",l:"Les procedures sont suivies et respectees"},
+    {c:"C13-2",l:"La mise en service ou l arret du bien est retabli"},
+    {c:"C13-3",l:"Les regles de securite des biens et des personnes sont respectees"},
+    {c:"C13-4",l:"L information est consignee, la tracabilite est assuree"}]},
+  {code:"C21",p:"C2",lbl:"Analyser les risques",cr:[
+    {c:"C21-1",l:"Les phenomenes dangereux et situations dangereuses lies au bien sont identifies"},
+    {c:"C21-2",l:"Les mesures de prevention proposees sont adaptees aux situations dangereuses"}]},
+  {code:"C22",p:"C2",lbl:"Mettre en oeuvre les mesures de prevention adaptees",cr:[
+    {c:"C22-1",l:"La mise en oeuvre des mesures de prevention est operationnelle"}]},
+  {code:"C23",p:"C2",lbl:"Realiser des operations de maintenance preventive",cr:[
+    {c:"C23-1",l:"Les operations effectuees respectent les procedures"},
+    {c:"C23-2",l:"Le temps prescrit est respecte"},
+    {c:"C23-3",l:"Le bien est fonctionnel"},
+    {c:"C23-4",l:"Les resultats de la mesure sont coherents, exploitables et permettent la decision"}]},
+  {code:"C24",p:"C2",lbl:"Communiquer par l ecrit",cr:[
+    {c:"C24-1",l:"Les elements techniques et organisationnels essentiels sont collectes"},
+    {c:"C24-2",l:"Les informations sont correctement structurees et consignees"},
+    {c:"C24-3",l:"Les procedures de communication de l entreprise sont respectees (GMAO, rapport)"}]},
+  {code:"C31",p:"C3",lbl:"Definir des solutions d amelioration",cr:[
+    {c:"C31-1",l:"Le besoin est analyse, les donnees technico-economiques sont reperees"},
+    {c:"C31-2",l:"Les solutions proposees permettent de repondre a l objectif"},
+    {c:"C31-3",l:"Le choix de la solution est pertinent et argumente"},
+    {c:"C31-4",l:"Les caracteristiques de la solution retenue sont determinees"},
+    {c:"C31-5",l:"Les parametres de reglage sont definis"},
+    {c:"C31-6",l:"Les essais sont appropries et la solution est validee"},
+    {c:"C31-7",l:"Le dossier de realisation est operationnel"}]},
+  {code:"C32",p:"C3",lbl:"Realiser des travaux",cr:[
+    {c:"C32-1",l:"La preparation des travaux est operationnelle"},
+    {c:"C32-2",l:"Les travaux sont effectues suivant les procedures definies"},
+    {c:"C32-3",l:"Le suivi des travaux est effectif, les contraintes economiques sont prises en compte"},
+    {c:"C32-4",l:"Les reglages et parametrages sont conformes"},
+    {c:"C32-5",l:"Les controles realises sont pertinents"},
+    {c:"C32-6",l:"La mise a jour des dossiers techniques est realisee"},
+    {c:"C32-7",l:"Le bilan est etabli"}]},
+  {code:"C33",p:"C3",lbl:"Communiquer oralement",cr:[
+    {c:"C33-1",l:"Les informations techniques mobilisees permettent la comprehension de l activite"},
+    {c:"C33-2",l:"L expression est claire, fluide"},
+    {c:"C33-3",l:"Le discours est organise, concis et precis avec un vocabulaire adapte"},
+    {c:"C33-4",l:"L interlocuteur est pris en compte, l interaction est satisfaisante"},
+    {c:"C33-5",l:"Le raisonnement est construit, maitrise, l argumentation est pertinente"}]},
+  {code:"C41",p:"C4",lbl:"Apprehender l organisation fonctionnelle, structurelle et temporelle d un bien",cr:[
+    {c:"C41-1",l:"Le bien dans sa globalite est replace dans son contexte"},
+    {c:"C41-2",l:"Les elements de l organisation fonctionnelle sont reperes et listes"},
+    {c:"C41-3",l:"Les elements de l organisation structurelle sont reperes et listes"},
+    {c:"C41-4",l:"Les elements de l organisation temporelle sont reperes et listes"},
+    {c:"C41-5",l:"Les informations essentielles des organisations sont extraites"},
+    {c:"C41-6",l:"Les modes de marche-arret et les etats de fonctionnement sont explicites"},
+    {c:"C41-7",l:"Les differentes phases de fonctionnement sont retranscrites"},
+    {c:"C41-8",l:"Les documents techniques produits sont explicites"},
+    {c:"C41-9",l:"Les elements caracteristiques necessaires sont listes"}]},
+  {code:"C42",p:"C4",lbl:"Caracteriser la chaine de puissance et d information",cr:[
+    {c:"C42-1",l:"Les grandeurs physiques associees sont specifiees"},
+    {c:"C42-2",l:"Les performances attendues sont listees"},
+    {c:"C42-3",l:"Les performances reelles sont identifiees"},
+    {c:"C42-4",l:"Les performances simulees sont determinees"},
+    {c:"C42-5",l:"Les ecarts sont releves"},
+    {c:"C42-6",l:"Les parametres de reglage sont pertinents au regard du besoin"},
+    {c:"C42-7",l:"Les avantages et inconvenients des solutions techniques sont identifies"}]},
+  {code:"C51",p:"C5",lbl:"Analyser les indicateurs de maintenance",cr:[
+    {c:"C51-1",l:"L historique de maintenance est exploite, les indicateurs sont determines"},
+    {c:"C51-2",l:"La valeur de l indicateur de disponibilite est determinee"},
+    {c:"C51-3",l:"La valeur de l indicateur de fiabilite est determinee"},
+    {c:"C51-4",l:"La valeur de l indicateur de maintenabilite est determinee"},
+    {c:"C51-5",l:"Les differents couts sont rigoureusement determines"},
+    {c:"C51-6",l:"Les sous-ensembles et composants les plus penalisants sont listes, hierarchises"},
+    {c:"C51-7",l:"Les propositions sont coherentes par rapport aux indicateurs"}]},
+  {code:"C52",p:"C5",lbl:"Definir l organisation d une activite",cr:[
+    {c:"C52-1",l:"La base de donnees est mise a jour"},
+    {c:"C52-2",l:"Le type d activite de maintenance est arrete, justifie"},
+    {c:"C52-3",l:"L ensemble documentaire d aide a la maintenance est operationnel"},
+    {c:"C52-4",l:"Le choix des pieces de rechange a tenir en stock est justifie"},
+    {c:"C52-5",l:"Les nouvelles clauses techniques sont integrees au contrat"}]},
+  {code:"C53",p:"C5",lbl:"Organiser l activite de maintenance",cr:[
+    {c:"C53-1",l:"Les moyens materiels et humains sont definis et adaptes a la situation"},
+    {c:"C53-2",l:"La ressource documentaire est collectee"},
+    {c:"C53-3",l:"Le processus est complet et operationnel"},
+    {c:"C53-4",l:"La planification permet un deroulement optimal des operations"}]},
+];
+const NTP=25;
+const NEV=25;
+const TPS=Array.from({length:NTP},function(_,i){return "TP"+String(i+1).padStart(2,"0");});
+const EVS=Array.from({length:NEV},function(_,i){return "EV"+String(i+1).padStart(2,"0");});
+
+const {useState,useEffect,useMemo,useCallback,useRef}=React;
+
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2);}
+function initInfos(){
+  return{nom:"",prenom:"",promotion:"",etablissement:"UIMM Centre de Formation - Reims",
+         entreprise:"",tuteur:"",formateur:"",annee:""};
+}
+function initSessions(list){
+  var t={};
+  for(var i=0;i<list.length;i++){
+    var id=list[i];
+    var s={};
+    for(var j=0;j<SC.length;j++){
+      var sc=SC[j];
+      var c={};
+      for(var k=0;k<sc.cr.length;k++) c[sc.cr[k].c]="";
+      s[sc.code]={active:false,criteria:c};
+    }
+    t[id]={titre:"",date:"",lieu:"",evaluateur:"",sousComs:s};
+  }
+  return t;
+}
+function mergeSessions(base,saved){
+  if(!saved) return base;
+  var ids=Object.keys(base);
+  for(var i=0;i<ids.length;i++){
+    var id=ids[i];
+    if(!saved[id]) continue;
+    var keys=["titre","date","lieu","evaluateur"];
+    for(var k=0;k<keys.length;k++){
+      if(saved[id][keys[k]]) base[id][keys[k]]=saved[id][keys[k]];
+    }
+    for(var j=0;j<SC.length;j++){
+      var sc=SC[j];
+      if(!saved[id].sousComs||!saved[id].sousComs[sc.code]) continue;
+      base[id].sousComs[sc.code].active=!!saved[id].sousComs[sc.code].active;
+      for(var k=0;k<sc.cr.length;k++){
+        var v=saved[id].sousComs[sc.code].criteria&&saved[id].sousComs[sc.code].criteria[sc.cr[k].c];
+        if(v!==undefined) base[id].sousComs[sc.code].criteria[sc.cr[k].c]=v;
+      }
+    }
+  }
+  return base;
+}
+function calcScores(sessions,list){
+  var res={};
+  for(var i=0;i<list.length;i++){
+    var id=list[i];
+    var d=sessions[id];
+    var ss={};
+    var ev=[];
+    for(var j=0;j<SC.length;j++){
+      var sc=SC[j];
+      var sd=d.sousComs[sc.code];
+      if(!sd||!sd.active){ss[sc.code]=null;continue;}
+      var vals=[];
+      var criteria=sd.criteria||{};
+      var ckeys=Object.keys(criteria);
+      for(var k=0;k<ckeys.length;k++){
+        var lv=LEVELS.find(function(l){return l.key===criteria[ckeys[k]];});
+        if(lv&&lv.pct!==null) vals.push(lv.pct);
+      }
+      if(!vals.length){ss[sc.code]=null;continue;}
+      var avg=vals.reduce(function(a,b){return a+b;},0)/vals.length;
+      ss[sc.code]=avg;
+      ev.push(avg);
+    }
+    var note=ev.length?Math.round((ev.reduce(function(a,b){return a+b;},0)/ev.length)*200)/10:null;
+    res[id]={ss:ss,note:note};
+  }
+  return res;
+}
+function calcFinals(tpScores,evScores){
+  var f={};
+  for(var j=0;j<SC.length;j++){
+    var code=SC[j].code;
+    var vals=[];
+    for(var i=0;i<TPS.length;i++){
+      var v=tpScores[TPS[i]]&&tpScores[TPS[i]].ss[code];
+      if(v!==null&&v!==undefined) vals.push(v);
+    }
+    for(var i=0;i<EVS.length;i++){
+      var v=evScores[EVS[i]]&&evScores[EVS[i]].ss[code];
+      if(v!==null&&v!==undefined) vals.push(v);
+    }
+    f[code]=vals.length?vals.reduce(function(a,b){return a+b;},0)/vals.length:null;
+  }
+  return f;
+}
+function globalNote(tpScores,evScores){
+  var notes=[];
+  for(var i=0;i<TPS.length;i++){
+    var n=tpScores[TPS[i]]&&tpScores[TPS[i]].note;
+    if(n!==null&&n!==undefined) notes.push(n);
+  }
+  for(var i=0;i<EVS.length;i++){
+    var n=evScores[EVS[i]]&&evScores[EVS[i]].note;
+    if(n!==null&&n!==undefined) notes.push(n);
+  }
+  return notes.length?Math.round(notes.reduce(function(a,b){return a+b;},0)/notes.length*10)/10:null;
+}
+function sC(p){
+  if(p===null||p===undefined) return "transparent";
+  if(p<=0.32) return "#fee2e2";
+  if(p<=0.65) return "#fef3c7";
+  if(p<=0.98) return "#dcfce7";
+  return "#bbf7d0";
+}
+function sT(p){
+  if(p===null||p===undefined) return "#9ca3af";
+  if(p<=0.32) return "#991b1b";
+  if(p<=0.65) return "#92400e";
+  return "#166534";
+}
+function nC(n){return n>=12?"#dcfce7":n>=8?"#fef3c7":"#fee2e2";}
+function nT(n){return n>=12?"#166534":n>=8?"#92400e":"#991b1b";}
+
+
+// Lecture des identifiants cloud depuis le hash de l'URL (ex: #cloud=API_KEY:BIN_ID)
+// Permet de partager l'accès cloud via un simple lien ou QR code
+function parseCloudFromHash(){
+  try{
+    var h=window.location.hash;
+    if(!h) return null;
+    var m=h.match(/[#&]cloud=([^&]+)/);
+    if(!m) return null;
+    var decoded=atob(m[1]);
+    var sep=decoded.indexOf(":");
+    if(sep<1) return null;
+    return{apiKey:decoded.slice(0,sep),binId:decoded.slice(sep+1)};
+  }catch(e){return null;}
+}
+function buildCloudHash(apiKey,binId){
+  return "#cloud="+btoa(apiKey+":"+binId);
+}
+
+var LS={
+  getGroups:function(){try{return JSON.parse(localStorage.getItem("btsms_groups")||"[]");}catch(e){return[];}},
+  setGroups:function(g){try{localStorage.setItem("btsms_groups",JSON.stringify(g));}catch(e){}},
+  getList:function(gid){try{return JSON.parse(localStorage.getItem("btsms_list_"+gid)||"[]");}catch(e){return[];}},
+  setList:function(gid,l){try{localStorage.setItem("btsms_list_"+gid,JSON.stringify(l));}catch(e){}},
+  getTp:function(id){
+    try{var d=localStorage.getItem("btsms_tp_"+id);
+      return d?mergeSessions(initSessions(TPS),JSON.parse(d)):initSessions(TPS);}
+    catch(e){return initSessions(TPS);}
+  },
+  setTp:function(id,t){try{localStorage.setItem("btsms_tp_"+id,JSON.stringify(t));}catch(e){}},
+  getEv:function(id){
+    try{var d=localStorage.getItem("btsms_ev_"+id);
+      return d?mergeSessions(initSessions(EVS),JSON.parse(d)):initSessions(EVS);}
+    catch(e){return initSessions(EVS);}
+  },
+  setEv:function(id,t){try{localStorage.setItem("btsms_ev_"+id,JSON.stringify(t));}catch(e){}},
+  del:function(id){
+    try{localStorage.removeItem("btsms_tp_"+id);localStorage.removeItem("btsms_ev_"+id);}catch(e){}
+  },
+  delGroup:function(gid){try{localStorage.removeItem("btsms_list_"+gid);}catch(e){}},
+  getCloud:function(){
+    // Priorité : URL hash > localStorage (permet synchro multi-appareils via lien)
+    var fromHash=parseCloudFromHash();
+    if(fromHash&&fromHash.apiKey&&fromHash.binId){
+      // On sauvegarde aussi dans localStorage pour les prochaines visites sans hash
+      try{
+        var existing=JSON.parse(localStorage.getItem("btsms_cloud")||"null");
+        var ls=existing&&existing.lastSync||null;
+        localStorage.setItem("btsms_cloud",JSON.stringify({apiKey:fromHash.apiKey,binId:fromHash.binId,lastSync:ls}));
+      }catch(e){}
+      return fromHash;
+    }
+    try{return JSON.parse(localStorage.getItem("btsms_cloud")||"null");}catch(e){return null;}
+  },
+  setCloud:function(c){try{localStorage.setItem("btsms_cloud",JSON.stringify(c));}catch(e){}},
+};
+
+
+function cleanStr(s){return(s||"").replace(/[\s\u00a0\u200b\u200c\u200d\ufeff\r\n\t]/g,"");}
+function compressSessions(sessions,list){
+  var out={};
+  for(var i=0;i<list.length;i++){
+    var id=list[i];
+    var d=sessions[id];
+    var hasInfo=d.titre||d.date||d.lieu||d.evaluateur;
+    var hasSC=SC.some(function(sc){return d.sousComs[sc.code]&&d.sousComs[sc.code].active;});
+    if(!hasInfo&&!hasSC) continue;
+    var scs={};
+    for(var j=0;j<SC.length;j++){
+      var sc=SC[j];
+      var sd=d.sousComs[sc.code];
+      if(!sd||!sd.active) continue;
+      var crit={};
+      var ckeys=Object.keys(sd.criteria);
+      for(var k=0;k<ckeys.length;k++){
+        if(sd.criteria[ckeys[k]]) crit[ckeys[k]]=sd.criteria[ckeys[k]];
+      }
+      scs[sc.code]={a:1};
+      if(Object.keys(crit).length) scs[sc.code].c=crit;
+    }
+    var row={s:scs};
+    if(d.titre) row.t=d.titre;
+    if(d.date)  row.d=d.date;
+    if(d.lieu)  row.l=d.lieu;
+    if(d.evaluateur) row.e=d.evaluateur;
+    out[id]=row;
+  }
+  return out;
+}
+function decompressSessions(compressed,list){
+  var base=initSessions(list);
+  if(!compressed) return base;
+  var ids=Object.keys(compressed);
+  for(var i=0;i<ids.length;i++){
+    var id=ids[i];
+    if(!base[id]) continue;
+    var row=compressed[id];
+    // Nouveau format compresse (cles courtes)
+    if(row.s||row.t||row.d||row.l||row.e){
+      if(row.t) base[id].titre=row.t;
+      if(row.d) base[id].date=row.d;
+      if(row.l) base[id].lieu=row.l;
+      if(row.e) base[id].evaluateur=row.e;
+      if(row.s){
+        var sckeys=Object.keys(row.s);
+        for(var j=0;j<sckeys.length;j++){
+          var code=sckeys[j];
+          if(!base[id].sousComs[code]) continue;
+          base[id].sousComs[code].active=true;
+          if(row.s[code].c){
+            var ckeys=Object.keys(row.s[code].c);
+            for(var k=0;k<ckeys.length;k++){
+              if(base[id].sousComs[code].criteria.hasOwnProperty(ckeys[k])){
+                base[id].sousComs[code].criteria[ckeys[k]]=row.s[code].c[ckeys[k]];
+              }
+            }
+          }
+        }
+      }
+    } else {
+      // Ancien format complet (cles longues: titre, date, sousComs...)
+      if(row.titre) base[id].titre=row.titre;
+      if(row.date) base[id].date=row.date;
+      if(row.lieu) base[id].lieu=row.lieu;
+      if(row.evaluateur) base[id].evaluateur=row.evaluateur;
+      if(row.sousComs){
+        for(var j=0;j<SC.length;j++){
+          var sc=SC[j];
+          if(!row.sousComs[sc.code]) continue;
+          base[id].sousComs[sc.code].active=!!row.sousComs[sc.code].active;
+          if(row.sousComs[sc.code].criteria){
+            for(var k=0;k<sc.cr.length;k++){
+              var v=row.sousComs[sc.code].criteria[sc.cr[k].c];
+              if(v!==undefined) base[id].sousComs[sc.code].criteria[sc.cr[k].c]=v;
+            }
+          }
+        }
+      }
+    }
+  }
+  return base;
+}
+async function cloudPull(cfg){
+  var url="https://api.jsonbin.io/v3/b/"+cleanStr(cfg.binId)+"/latest";
+  var r=await fetch(url,{headers:{"X-Master-Key":cleanStr(cfg.apiKey)}});
+  if(!r.ok){
+    var m="";
+    try{var e=await r.json();m=e.message||"";}catch(x){}
+    if(r.status===403) throw new Error("403 - Cle API incorrecte ou bin inaccessible");
+    if(r.status===400) throw new Error("400 - Bin ID invalide : "+cleanStr(cfg.binId));
+    throw new Error("Erreur "+r.status+(m?" - "+m:""));
+  }
+  var d=await r.json();
+  return d.record;
+}
+async function cloudPush(cfg,payload){
+  var body=JSON.stringify({v:5,date:new Date().toISOString(),data:payload});
+  var kb=Math.round(body.length/1024);
+  if(kb>95) throw new Error("Donnees trop volumineuses ("+kb+" Ko > 95 Ko).");
+  var url="https://api.jsonbin.io/v3/b/"+cleanStr(cfg.binId);
+  var r=await fetch(url,{method:"PUT",
+    headers:{"Content-Type":"application/json","X-Master-Key":cleanStr(cfg.apiKey)},
+    body:body});
+  if(!r.ok){
+    var m="";
+    try{var e=await r.json();m=e.message||"";}catch(x){}
+    if(r.status===403) throw new Error("403 - Cle API incorrecte");
+    throw new Error("Erreur "+r.status+(m?" - "+m:""));
+  }
+  return kb;
+}
+async function cloudCreate(apiKey){
+  var r=await fetch("https://api.jsonbin.io/v3/b",{method:"POST",
+    headers:{"Content-Type":"application/json","X-Master-Key":cleanStr(apiKey),
+             "X-Bin-Name":"BTS MS Suivi"},
+    body:JSON.stringify({v:5,data:[]})});
+  if(!r.ok) throw new Error("Creation echouee ("+r.status+") - verifiez votre cle API");
+  var d=await r.json();
+  return d.metadata.id;
+}
+
+
+function Btn(props){
+  return React.createElement("button",{
+    onClick:props.onClick,title:props.title,
+    style:{background:props.c,border:"none",color:"#fff",padding:"7px 10px",
+           borderRadius:7,fontSize:14,minWidth:38,minHeight:38,cursor:"pointer",
+           fontFamily:"inherit"}
+  },props.children);
+}
+
+function NavItem(props){
+  return React.createElement("button",{
+    onClick:props.onClick,
+    style:{display:"flex",alignItems:"center",gap:8,padding:"10px 14px",
+           background:props.active?"#2d4a6e":"transparent",border:"none",cursor:"pointer",
+           width:"100%",color:props.active?"#e8edf3":"#9cb3c9",fontSize:13,
+           fontWeight:props.active?600:400,borderLeft:props.active?"3px solid #3b82f6":"3px solid transparent",
+           minHeight:44,textAlign:"left",fontFamily:"inherit"}
+  },
+    props.icon&&React.createElement("span",{style:{fontSize:13}},props.icon),
+    React.createElement("span",{style:{flex:1}},props.label),
+    props.badge&&React.createElement("span",{
+      style:{fontSize:9,fontWeight:700,color:"#fff",background:props.badgeBg||"#4a6580",
+             borderRadius:4,padding:"2px 6px",whiteSpace:"nowrap"}
+    },props.badge)
+  );
+}
+
+function SideSection(props){
+  var [open,setOpen]=useState(true);
+  return React.createElement(React.Fragment,null,
+    React.createElement("button",{
+      onClick:function(){setOpen(function(o){return !o;});},
+      style:{display:"flex",alignItems:"center",gap:6,padding:"7px 14px 3px",
+             background:"none",border:"none",width:"100%",cursor:"pointer",
+             color:"#4a6580",fontSize:9,letterSpacing:".08em",textTransform:"uppercase",
+             fontWeight:700,fontFamily:"inherit"}
+    },
+      React.createElement("span",{style:{transform:open?"rotate(90deg)":"none",display:"inline-block",
+        transition:"transform .2s",fontSize:8}},"▶"),
+      " "+props.title+" ("+props.items.length+")"
+    ),
+    open&&props.items.map(function(item){
+      var n=props.scores[item]&&props.scores[item].note;
+      var itemData=props.data&&props.data[item];
+    var has=itemData&&SC.some(function(sc){
+      return itemData.sousComs&&itemData.sousComs[sc.code]&&itemData.sousComs[sc.code].active;
+    });
+      return React.createElement(NavItem,{
+        key:item,label:item,active:props.page===item,
+        onClick:function(){props.setPage(item);},
+        badge:n!=null?n+"/20":(has?"...":null),
+        badgeBg:n!=null?(n>=12?"#16a34a":n>=8?"#f59e0b":"#dc2626"):"#4a6580"
+      });
+    })
+  );
+}
+
+function RadarSVG(props){
+  var finals=props.finals;
+  var N=SC.length,W=320,H=300,cx=W/2,cy=H/2,R=110;
+  var ang=function(i){return (2*Math.PI/N)*i-Math.PI/2;};
+  var scores=SC.map(function(sc){return finals[sc.code]!=null?finals[sc.code]:0;});
+  var poly=scores.map(function(s,i){return (cx+R*s*Math.cos(ang(i)))+","+(cy+R*s*Math.sin(ang(i)));}).join(" ");
+  var has=scores.some(function(s){return s>0;});
+  var gridPts=function(g){return SC.map(function(_,i){return (cx+R*g*Math.cos(ang(i)))+","+(cy+R*g*Math.sin(ang(i)));}).join(" ");};
+  return React.createElement("svg",{viewBox:"0 0 "+W+" "+H,style:{width:"100%",maxWidth:340,display:"block",margin:"0 auto"}},
+    [0.25,0.5,0.75,1].map(function(g){return React.createElement("polygon",{key:g,points:gridPts(g),fill:"none",stroke:"#e5e7eb",strokeWidth:"1"});}),
+    SC.map(function(_,i){return React.createElement("line",{key:i,x1:cx,y1:cy,x2:cx+R*Math.cos(ang(i)),y2:cy+R*Math.sin(ang(i)),stroke:"#e5e7eb",strokeWidth:"1"});}),
+    [0.25,0.5,0.75,1].map(function(g){return React.createElement("text",{key:g,x:cx+3,y:cy-R*g+4,fontSize:"7",fill:"#9ca3af"},Math.round(g*100)+"%");}),
+    has&&React.createElement("polygon",{points:poly,fill:"#2563eb",fillOpacity:"0.25",stroke:"#1F4E79",strokeWidth:"2"}),
+    SC.map(function(sc,i){
+      var lx=cx+(R+17)*Math.cos(ang(i)),ly=cy+(R+17)*Math.sin(ang(i));
+      var a=Math.cos(ang(i))>0.1?"start":Math.cos(ang(i))<-0.1?"end":"middle";
+      return React.createElement("text",{key:sc.code,x:lx,y:ly+3,fontSize:"8",fontWeight:"700",textAnchor:a,fill:CC[sc.p].bg},sc.code);
+    })
+  );
+}
+
+
+function SessionPage(props){
+  var tpId=props.sessionId;
+  var data=props.data;
+  var score=props.score;
+  var setData=props.setData;
+  var isEval=props.isEval;
+
+  function setF(k,v){setData(Object.assign({},data,{[k]:v}));}
+  function tog(code){
+    var sc=Object.assign({},data.sousComs[code],{active:!data.sousComs[code].active});
+    setData(Object.assign({},data,{sousComs:Object.assign({},data.sousComs,{[code]:sc})}));
+  }
+  function setC(scCode,cCode,val){
+    var sc=Object.assign({},data.sousComs[scCode],{
+      criteria:Object.assign({},data.sousComs[scCode].criteria,{[cCode]:val})
+    });
+    setData(Object.assign({},data,{sousComs:Object.assign({},data.sousComs,{[scCode]:sc})}));
+  }
+
+  var note=score&&score.note!=null?score.note:null;
+  if(!data) return React.createElement("div",{style:{padding:"1rem",color:"#6b7280"}},"Chargement...");
+  var grp={};
+  SC.forEach(function(sc){if(!grp[sc.p])grp[sc.p]=[];grp[sc.p].push(sc);});
+  var typeLabel=isEval?"Evaluation":"TP";
+
+  return React.createElement("div",{style:{maxWidth:900}},
+    // Header note
+    React.createElement("div",{style:{display:"flex",alignItems:"center",gap:12,marginBottom:"1rem",flexWrap:"wrap"}},
+      React.createElement("h1",{style:{fontSize:18,fontWeight:600,flex:1,minWidth:0}},
+        typeLabel+" "+tpId.slice(2)+(data.titre?" - "+data.titre:"")),
+      React.createElement("div",{style:{textAlign:"center",
+        background:note!=null?nC(note):"#f3f4f6",borderRadius:10,padding:"7px 16px",
+        border:"1.5px solid "+(note!=null?nT(note)+"44":"#e5e7eb"),flexShrink:0}},
+        React.createElement("div",{style:{fontSize:10,fontWeight:700,color:note!=null?nT(note):"#9ca3af",textTransform:"uppercase"}},
+          "Note "+typeLabel),
+        React.createElement("div",{style:{fontSize:24,fontWeight:700,color:note!=null?nT(note):"#9ca3af",lineHeight:1.1}},
+          note!=null?note+"/20":"-/20")
+      )
+    ),
+    // Info
+    React.createElement("div",{className:"card",style:{marginBottom:"1rem"}},
+      React.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}},
+        ["titre","date","lieu","evaluateur"].map(function(k){
+          var labels={titre:"Intitule",date:"Date",lieu:"Lieu",evaluateur:"Evaluateur"};
+          return React.createElement("div",{key:k},
+            React.createElement("label",{style:{display:"block",fontSize:11,fontWeight:600,color:"#4b5563",marginBottom:3}},labels[k]),
+            React.createElement("input",{value:data[k]||"",onChange:function(e){setF(k,e.target.value);}})
+          );
+        })
+      )
+    ),
+    // Competences
+    Object.entries(grp).map(function(entry){
+      var comp=entry[0],scs=entry[1];
+      return React.createElement("div",{key:comp,style:{marginBottom:"1rem",borderRadius:10,overflow:"hidden",border:"1px solid #e5e7eb",background:"#fff"}},
+        React.createElement("div",{style:{background:CC[comp].bg,color:"#fff",padding:"8px 14px",fontSize:12,fontWeight:600}},CL[comp]),
+        scs.map(function(sc){
+          var sd=data.sousComs[sc.code];
+          var scS=score&&score.ss[sc.code];
+          return React.createElement("div",{key:sc.code,style:{borderTop:"1px solid #f0f0f0"}},
+            // Header SC
+            React.createElement("div",{
+              style:{display:"flex",alignItems:"center",gap:10,padding:"10px 14px",
+                     background:sd.active?CC[sc.p].light:"#fafafa",cursor:"pointer",minHeight:48},
+              onClick:function(){tog(sc.code);}
+            },
+              React.createElement("input",{type:"checkbox",checked:sd.active,
+                style:{width:18,height:18,accentColor:CC[sc.p].bg,flexShrink:0},
+                onChange:function(){tog(sc.code);},
+                onClick:function(e){e.stopPropagation();}}),
+              React.createElement("span",{style:{fontSize:11,fontWeight:700,color:CC[sc.p].bg,minWidth:34}},sc.code),
+              React.createElement("span",{style:{fontSize:12,flex:1,lineHeight:1.4}},sc.lbl),
+              scS!=null&&React.createElement("span",{
+                style:{fontSize:11,fontWeight:700,padding:"3px 8px",borderRadius:5,
+                       background:sC(scS),color:sT(scS),whiteSpace:"nowrap"}
+              },Math.round(scS*100)+"%")
+            ),
+            // Criteres
+            sd.active&&React.createElement("div",{style:{borderTop:"1px solid #f0f0f0"}},
+              sc.cr.map(function(cr,ci){
+                return React.createElement("div",{key:cr.c,className:"crit-row",
+                  style:{background:ci%2?"#f9fafb":"#fff",borderTop:ci?"1px solid #f5f5f5":"none"}},
+                  React.createElement("span",{style:{fontSize:10,fontWeight:600,color:"#6b7280"}},cr.c),
+                  React.createElement("div",null,
+                    React.createElement("span",{style:{fontSize:12,lineHeight:1.4,display:"block"}},cr.l),
+                    React.createElement("div",{className:"crit-btns"},
+                      LEVELS.map(function(lv){
+                        return React.createElement("button",{
+                          key:lv.key,
+                          title:lv.label,
+                          className:"cbtn"+(sd.criteria[cr.c]===lv.key?" s-"+lv.key:""),
+                          onClick:function(){setC(sc.code,cr.c,lv.key);}
+                        },lv.short);
+                      })
+                    )
+                  )
+                );
+              })
+            )
+          );
+        })
+      );
+    })
+  );
+}
+
+
+function App(){
+  var [groups,setGroupsRaw]=useState([]);
+  var [groupId,setGroupId]=useState(null);
+  var [list,setListRaw]=useState([]);
+  var [currentId,setCurrentId]=useState(null);
+  var [tpData,setTpRaw]=useState(null);
+  var [evData,setEvRaw]=useState(null);
+  var [page,setPage]=useState("infos");
+  var [sideOpen,setSideOpen]=useState(false);
+  var [showCloud,setShowCloud]=useState(false);
+  var isDesk=useRef(window.innerWidth>=768);
+
+  useEffect(function(){
+    var onR=function(){isDesk.current=window.innerWidth>=768;};
+    window.addEventListener("resize",onR);
+    setGroupsRaw(LS.getGroups());
+    if(isDesk.current) setSideOpen(true);
+    return function(){window.removeEventListener("resize",onR);};
+  },[]);
+
+  var openGroup=useCallback(function(gid){
+    setGroupId(gid);setListRaw(LS.getList(gid));setCurrentId(null);setTpRaw(null);setEvRaw(null);
+  },[]);
+  var goHomeGroups=function(){setGroupId(null);setCurrentId(null);setTpRaw(null);setEvRaw(null);setSideOpen(false);};
+  var openApprentI=useCallback(function(id){
+    setCurrentId(id);setTpRaw(LS.getTp(id));setEvRaw(LS.getEv(id));setPage("infos");
+    if(!isDesk.current) setSideOpen(false);
+  },[]);
+  var goHomeList=function(){setCurrentId(null);setTpRaw(null);setEvRaw(null);setSideOpen(false);};
+
+  var setList=function(nl){setListRaw(nl);LS.setList(groupId,nl);};
+  var setTp=useCallback(function(v){setTpRaw(v);LS.setTp(currentId,v);},[currentId]);
+  var setEv=useCallback(function(v){setEvRaw(v);LS.setEv(currentId,v);},[currentId]);
+
+  var setInfos=useCallback(function(upd){
+    var nl=list.map(function(a){return a.id===currentId?Object.assign({},a,upd):a;});
+    setListRaw(nl);LS.setList(groupId,nl);
+  },[list,currentId,groupId]);
+
+  var addGroup=function(){
+    var name=prompt("Nom du groupe (ex: BTS MS 2025-2026) :");
+    if(!name||!name.trim()) return;
+    var id=uid(),ng=groups.concat([{id:id,name:name.trim()}]);
+    setGroupsRaw(ng);LS.setGroups(ng);
+  };
+  var editGroup=function(gid){
+    var g=groups.find(function(x){return x.id===gid;});
+    var name=prompt("Nouveau nom :",g?g.name:"");
+    if(!name||!name.trim()) return;
+    var ng=groups.map(function(x){return x.id===gid?Object.assign({},x,{name:name.trim()}):x;});
+    setGroupsRaw(ng);LS.setGroups(ng);
+  };
+  var delGroup=function(gid){
+    var g=groups.find(function(x){return x.id===gid;});
+    var gname=g?g.name:"ce groupe";
+    if(!confirm("Supprimer le groupe "+gname+" et tous ses apprentis ?")) return;
+    var members=LS.getList(gid);
+    members.forEach(function(a){LS.del(a.id);});
+    LS.delGroup(gid);
+    var ng=groups.filter(function(x){return x.id!==gid;});
+    setGroupsRaw(ng);LS.setGroups(ng);
+    if(groupId===gid) goHomeGroups();
+  };
+  var addApprentI=function(){
+    var id=uid(),nl=list.concat([Object.assign({id:id},initInfos())]);
+    setList(nl);openApprentI(id);
+  };
+  var delApprentI=useCallback(function(id){
+    if(!confirm("Supprimer cet apprenti et toutes ses donnees ?")) return;
+    var nl=list.filter(function(a){return a.id!==id;});
+    setList(nl);LS.del(id);
+    if(currentId===id) goHomeList();
+  },[list,currentId,groupId]);
+
+  var tpScores=useMemo(function(){return tpData?calcScores(tpData,TPS):{};;},[tpData]);
+  var evScores=useMemo(function(){return evData?calcScores(evData,EVS):{};;},[evData]);
+  var finals=useMemo(function(){return calcFinals(tpScores,evScores);},[tpScores,evScores]);
+
+  var currentInfos=list.find(function(a){return a.id===currentId;})||initInfos();
+  var nom=currentId?([currentInfos.prenom,currentInfos.nom].filter(Boolean).join(" ")||"Apprenti(e)"):"";
+  var currentGroup=groups.find(function(g){return g.id===groupId;});
+
+  function getCloudPayload(){
+    return groups.map(function(g){
+      return {
+        gid:g.id,groupe:g.name,
+        apprentis:LS.getList(g.id).map(function(a){
+          return {
+            infos:a,
+            tp:compressSessions(LS.getTp(a.id),TPS),
+            ev:compressSessions(LS.getEv(a.id),EVS)
+          };
+        })
+      };
+    });
+  }
+
+  function restoreFromCloud(data){
+    var arr=Array.isArray(data)?data:(data&&data.data?data.data:[]);
+    var ng=[];
+    arr.forEach(function(grp){
+      var gid=uid();
+      ng.push({id:gid,name:grp.groupe||grp.name||"Groupe importe"});
+      var members=(grp.apprentis||[]).map(function(item){
+        var aid=uid();
+        LS.setTp(aid,decompressSessions(item.tp||item.tpData,TPS));
+        LS.setEv(aid,decompressSessions(item.ev||item.evData,EVS));
+        return Object.assign({id:aid},initInfos(),item.infos||{});
+      });
+      LS.setList(gid,members);
+    });
+    setGroupsRaw(ng);LS.setGroups(ng);
+    goHomeGroups();
+  }
+
+  function exportGroup(gid,gname){
+    var members=LS.getList(gid);
+    var data={v:5,type:"group",date:new Date().toISOString(),
+      data:[{gid:gid,groupe:gname,apprentis:members.map(function(a){
+        return {infos:a,tp:LS.getTp(a.id),ev:LS.getEv(a.id)};
+      })}]};
+    var blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+    var url=URL.createObjectURL(blob),el=document.createElement("a");
+    el.href=url;el.download="groupe_"+gname.replace(/\s+/g,"_")+"_"+new Date().toISOString().slice(0,10)+".json";
+    document.body.appendChild(el);el.click();document.body.removeChild(el);URL.revokeObjectURL(url);
+  }
+
+  function importFile(){
+    var inp=document.getElementById("file-import");
+    inp.onchange=function(e){
+      var f=e.target.files[0];if(!f) return;
+      var r=new FileReader();
+      r.onload=function(ev){
+        try{
+          var d=JSON.parse(ev.target.result);
+          var arr=d.data||d.apprentis||[];
+          if(d.type==="group"||d.type==="all"||(arr.length&&arr[0].groupe)){
+            restoreFromCloud({data:arr});
+            alert("Import OK - "+arr.length+" groupe(s)");
+          } else if(arr.length&&arr[0].infos){
+            if(!groupId){alert("Ouvrez un groupe pour importer ces apprentis.");return;}
+            var nl=list.slice();
+            arr.forEach(function(item){
+              var id=uid();
+              nl.push(Object.assign({id:id},initInfos(),item.infos||{}));
+              LS.setTp(id,decompressSessions(item.tp||item.tpData||{},TPS));
+              LS.setEv(id,decompressSessions(item.ev||item.evData||{},EVS));
+            });
+            setList(nl);
+            alert("Import OK - "+arr.length+" apprenti(s)");
+          } else {
+            alert("Format non reconnu");
+          }
+        }catch(ex){alert("Erreur JSON : "+ex.message);}
+        inp.value="";
+      };
+      r.readAsText(f);
+    };
+    inp.click();
+  }
+
+  // ── VUE GROUPES ──
+  if(!groupId){
+    return React.createElement("div",{style:{minHeight:"100vh",background:"#f0f2f5"}},
+      showCloud&&React.createElement(CloudModal,{
+        onClose:function(){setShowCloud(false);},
+        getPayload:getCloudPayload,
+        onSync:restoreFromCloud
+      }),
+      React.createElement("div",{style:{background:"#1a2332",padding:"11px 16px",display:"flex",alignItems:"center",gap:10}},
+        React.createElement("span",{style:{fontSize:16,fontWeight:700,color:"white"}},"BTS MS"),
+        React.createElement("span",{style:{fontSize:12,color:"#6b8cad"}},"Suivi des competences"),
+        React.createElement("div",{style:{marginLeft:"auto",display:"flex",gap:7}},
+          React.createElement(Btn,{c:"#0891b2",onClick:function(){setShowCloud(true);}},"\u2601\ufe0f Cloud"),
+          React.createElement(Btn,{c:"#7c3aed",onClick:importFile},"\ud83d\udcc2 Importer"),
+          groups.length>0&&React.createElement(Btn,{c:"#374151",
+            onClick:function(){
+              var allData={v:5,type:"all",date:new Date().toISOString(),
+                data:groups.map(function(g){return {gid:g.id,groupe:g.name,
+                  apprentis:LS.getList(g.id).map(function(a){return {infos:a,tp:LS.getTp(a.id),ev:LS.getEv(a.id)};})};})};
+              var blob=new Blob([JSON.stringify(allData,null,2)],{type:"application/json"});
+              var url=URL.createObjectURL(blob),el=document.createElement("a");
+              el.href=url;el.download="btsms_"+new Date().toISOString().slice(0,10)+".json";
+              document.body.appendChild(el);el.click();document.body.removeChild(el);URL.revokeObjectURL(url);
+            }
+          },"\ud83d\udcbe Tout exporter")
+        )
+      ),
+      React.createElement("div",{style:{maxWidth:900,margin:"0 auto",padding:"1.5rem 1rem"}},
+        React.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"1.25rem",flexWrap:"wrap",gap:10}},
+          React.createElement("h1",{style:{fontSize:20,fontWeight:600}},"Mes groupes"),
+          React.createElement("button",{
+            onClick:addGroup,
+            style:{background:"#2563eb",color:"#fff",border:"none",borderRadius:9,
+                   padding:"9px 18px",fontSize:14,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}
+          },"+ Nouveau groupe")
+        ),
+        groups.length===0?
+          React.createElement("div",{className:"card",style:{textAlign:"center",padding:"3rem",color:"#6b7280"}},
+            React.createElement("div",{style:{fontSize:40,marginBottom:"1rem"}},"\ud83d\udc65"),
+            React.createElement("div",{style:{fontSize:16,fontWeight:500,marginBottom:8}},"Aucun groupe"),
+            React.createElement("div",{style:{fontSize:13}},"Creez un groupe par promotion ou par classe.")
+          ):
+          React.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))",gap:"1rem"}},
+            groups.map(function(g){
+              return React.createElement(GroupCard,{
+                key:g.id,group:g,
+                onOpen:function(){openGroup(g.id);},
+                onEdit:function(){editGroup(g.id);},
+                onDel:function(){delGroup(g.id);},
+                onExport:function(){exportGroup(g.id,g.name);}
+              });
+            })
+          )
+      )
+    );
+  }
+
+  // ── VUE LISTE APPRENTIS ──
+  if(!currentId){
+    return React.createElement("div",{style:{minHeight:"100vh",background:"#f0f2f5"}},
+      showCloud&&React.createElement(CloudModal,{onClose:function(){setShowCloud(false);},getPayload:getCloudPayload,onSync:restoreFromCloud}),
+      React.createElement("div",{style:{background:"#1a2332",padding:"11px 16px",display:"flex",alignItems:"center",gap:10}},
+        React.createElement("button",{onClick:goHomeGroups,
+          style:{background:"none",border:"none",color:"#6b8cad",fontSize:12,padding:"4px 8px",
+                 borderRadius:6,minHeight:38,cursor:"pointer",fontFamily:"inherit"}
+        },"<- Groupes"),
+        React.createElement("span",{style:{fontSize:15,fontWeight:600,color:"white",flex:1,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}},
+          currentGroup?currentGroup.name:""),
+        React.createElement("div",{style:{display:"flex",gap:7}},
+          React.createElement(Btn,{c:"#0891b2",onClick:function(){setShowCloud(true);}},"\u2601\ufe0f"),
+          React.createElement(Btn,{c:"#7c3aed",onClick:importFile},"\ud83d\udcc2"),
+          list.length>0&&React.createElement(Btn,{c:"#374151",
+            onClick:function(){exportGroup(groupId,currentGroup?currentGroup.name:"groupe");}
+          },"\ud83d\udcbe")
+        )
+      ),
+      React.createElement("div",{style:{maxWidth:900,margin:"0 auto",padding:"1.5rem 1rem"}},
+        React.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"1.25rem",flexWrap:"wrap",gap:10}},
+          React.createElement("h1",{style:{fontSize:20,fontWeight:600}},currentGroup?currentGroup.name:""),
+          React.createElement("button",{onClick:addApprentI,
+            style:{background:"#2563eb",color:"#fff",border:"none",borderRadius:9,
+                   padding:"9px 18px",fontSize:14,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}
+          },"+ Nouvel(le) apprenti(e)")
+        ),
+        list.length===0?
+          React.createElement("div",{className:"card",style:{textAlign:"center",padding:"3rem",color:"#6b7280"}},
+            React.createElement("div",{style:{fontSize:40,marginBottom:"1rem"}},"\ud83c\udf93"),
+            React.createElement("div",{style:{fontSize:16,fontWeight:500,marginBottom:8}},"Aucun apprenti dans ce groupe"),
+            React.createElement("div",{style:{fontSize:13}},"Ajoutez des apprentis ou importez depuis un fichier.")
+          ):
+          React.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(270px,1fr))",gap:"1rem"}},
+            list.map(function(a){
+              return React.createElement(ApprentICard,{
+                key:a.id,infos:a,
+                onOpen:function(){openApprentI(a.id);},
+                onDel:function(){delApprentI(a.id);},
+                onExport:function(){
+                  var tp=LS.getTp(a.id),ev=LS.getEv(a.id);
+                  var data={v:5,type:"single",date:new Date().toISOString(),infos:a,tp:tp,ev:ev};
+                  var blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+                  var url=URL.createObjectURL(blob),el=document.createElement("a");
+                  el.href=url;el.download="suivi_"+([a.prenom,a.nom].filter(Boolean).join("_")||"apprenti")+"_"+new Date().toISOString().slice(0,10)+".json";
+                  document.body.appendChild(el);el.click();document.body.removeChild(el);URL.revokeObjectURL(url);
+                }
+              });
+            })
+          )
+      )
+    );
+  }
+
+  // ── VUE TP/EV APPRENTI ──
+  return React.createElement("div",{style:{display:"flex",flexDirection:"column",height:"100vh",overflow:"hidden"}},
+    showCloud&&React.createElement(CloudModal,{onClose:function(){setShowCloud(false);},getPayload:getCloudPayload,onSync:restoreFromCloud}),
+    React.createElement("div",{id:"topbar",style:{background:"#1a2332",padding:"9px 12px",display:"flex",alignItems:"center",gap:8,flexShrink:0,zIndex:30}},
+      React.createElement("button",{onClick:function(){setSideOpen(function(o){return !o;});},
+        style:{background:"none",border:"none",color:"#9cb3c9",fontSize:22,padding:"2px 6px",minWidth:36,minHeight:38,cursor:"pointer"}
+      },"☰"),
+      React.createElement("button",{onClick:goHomeList,
+        style:{background:"none",border:"none",color:"#6b8cad",fontSize:12,padding:"4px 8px",borderRadius:6,minHeight:38,whiteSpace:"nowrap",cursor:"pointer",fontFamily:"inherit"}
+      },"<- "+(currentGroup?currentGroup.name.slice(0,14):"Groupe")),
+      React.createElement("span",{style:{fontSize:13,color:"white",fontWeight:600,flex:1,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}},nom),
+      React.createElement("div",{style:{display:"flex",gap:5}},
+        React.createElement(Btn,{c:"#0891b2",onClick:function(){setShowCloud(true);}},"\u2601\ufe0f"),
+        React.createElement(Btn,{c:"#1d4ed8",onClick:function(){window.print();}},"\ud83d\udda8")
+      )
+    ),
+    React.createElement("div",{className:"app-body",style:{flex:1,display:"flex",overflow:"hidden",position:"relative"}},
+      React.createElement("div",{className:"overlay"+(sideOpen?" on":""),onClick:function(){setSideOpen(false);}}),
+      React.createElement("nav",{
+        id:"sidebar"+(sideOpen?" on":""),
+        style:{position:isDesk.current?"relative":"fixed",top:0,left:0,height:"100%",
+               width:isDesk.current?185:260,background:"#1a2332",display:"flex",flexDirection:"column",
+               overflow:"auto",flexShrink:0,zIndex:50,
+               transform:sideOpen||isDesk.current?"translateX(0)":"translateX(-100%)",transition:"transform .25s"}
+      },
+        React.createElement("div",{style:{padding:"11px 14px 7px",borderBottom:"1px solid #253447"}},
+          React.createElement("div",{style:{fontSize:9,color:"#4a6580",textTransform:"uppercase",fontWeight:700,letterSpacing:".08em"}},
+            currentGroup?currentGroup.name.slice(0,22):"BTS MS"),
+          React.createElement("div",{style:{fontSize:11,color:"#c8d8e8",marginTop:1,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}},nom)
+        ),
+        React.createElement(NavItem,{label:"Informations",active:page==="infos",icon:"👤",
+          onClick:function(){setPage("infos");if(!isDesk.current)setSideOpen(false);}}),
+        tpData&&React.createElement(SideSection,{
+          title:"Travaux Pratiques",items:TPS,page:page,
+          setPage:function(p){setPage(p);if(!isDesk.current)setSideOpen(false);},
+          scores:tpScores,data:tpData
+        }),
+        evData&&React.createElement(SideSection,{
+          title:"Evaluations",items:EVS,page:page,
+          setPage:function(p){setPage(p);if(!isDesk.current)setSideOpen(false);},
+          scores:evScores,data:evData
+        }),
+        React.createElement("div",{style:{padding:"6px 14px 3px",fontSize:9,color:"#4a6580",textTransform:"uppercase",fontWeight:700,letterSpacing:".08em"}},"Resultats"),
+        React.createElement(NavItem,{label:"Synthese",active:page==="synthese",icon:"📊",
+          onClick:function(){setPage("synthese");if(!isDesk.current)setSideOpen(false);}}),
+        React.createElement(NavItem,{label:"Radar",active:page==="radar",icon:"🕸",
+          onClick:function(){setPage("radar");if(!isDesk.current)setSideOpen(false);}}),
+        React.createElement("div",{style:{marginTop:"auto",padding:"10px 14px",fontSize:10,color:"#3a5570",borderTop:"1px solid #253447"}},"💾 Auto-sauvegarde")
+      ),
+      React.createElement("main",{style:{flex:1,overflow:"auto",padding:"1rem",minWidth:0}},
+        page==="infos"&&React.createElement(InfosPage,{infos:currentInfos,setInfos:setInfos}),
+        page==="synthese"&&React.createElement(SynthesePage,{tpScores:tpScores,evScores:evScores,finals:finals,nom:nom}),
+        page==="radar"&&React.createElement(RadarPage,{finals:finals}),
+        TPS.includes(page)&&tpData&&React.createElement(SessionPage,{
+          key:page,sessionId:page,data:tpData[page],score:tpScores[page],isEval:false,
+          setData:function(d){setTp(Object.assign({},tpData,{[page]:d}));}
+        }),
+        EVS.includes(page)&&evData&&React.createElement(SessionPage,{
+          key:page,sessionId:page,data:evData[page],score:evScores[page],isEval:true,
+          setData:function(d){setEv(Object.assign({},evData,{[page]:d}));}
+        })
+      )
+    )
+  );
+}
+
+
+function GroupCard(props){
+  var group=props.group;
+  var members=LS.getList(group.id);
+  var total=members.length;
+  var evCount=0;
+  var noteSum=0,noteCount=0;
+  members.forEach(function(a){
+    var ts=calcScores(LS.getTp(a.id),TPS);
+    var es=calcScores(LS.getEv(a.id),EVS);
+    var hasData=TPS.some(function(tp){return ts[tp]&&Object.values(ts[tp].ss).some(function(s){return s!=null;});});
+    if(!hasData) hasData=EVS.some(function(ev){return es[ev]&&Object.values(es[ev].ss).some(function(s){return s!=null;});});
+    if(hasData) evCount++;
+    var n=globalNote(ts,es);
+    if(n!=null){noteSum+=n;noteCount++;}
+  });
+  var note=noteCount?Math.round(noteSum/noteCount*10)/10:null;
+  return React.createElement("div",{className:"card",style:{display:"flex",flexDirection:"column",gap:10}},
+    React.createElement("div",{onClick:props.onOpen,style:{cursor:"pointer"}},
+      React.createElement("div",{style:{display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:8}},
+        React.createElement("div",null,
+          React.createElement("div",{style:{fontSize:16,fontWeight:700,color:"#1a1a2e"}},group.name),
+          React.createElement("div",{style:{fontSize:12,color:"#6b7280",marginTop:4}},
+            total+" apprenti"+(total>1?"s":"")+(evCount>0?" - "+evCount+" evalue"+(evCount>1?"s":""):""))
+        ),
+        note!=null&&React.createElement("div",{style:{textAlign:"center",background:nC(note),borderRadius:8,padding:"5px 12px",flexShrink:0}},
+          React.createElement("div",{style:{fontSize:10,fontWeight:700,color:nT(note)}},"Moy."),
+          React.createElement("div",{style:{fontSize:18,fontWeight:700,color:nT(note),lineHeight:1}},note+"/20")
+        )
+      ),
+      total>0&&React.createElement("div",{style:{marginTop:10,height:6,background:"#e5e7eb",borderRadius:3,overflow:"hidden"}},
+        React.createElement("div",{style:{height:"100%",width:Math.round(evCount/total*100)+"%",background:"#2563eb",borderRadius:3}})
+      )
+    ),
+    React.createElement("div",{style:{display:"flex",gap:6,borderTop:"1px solid #f0f0f0",paddingTop:8}},
+      React.createElement("button",{onClick:props.onOpen,
+        style:{flex:1,background:"#2563eb",color:"#fff",border:"none",borderRadius:7,padding:"7px",
+               fontSize:12,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}},"Ouvrir"),
+      React.createElement("button",{onClick:props.onEdit,
+        style:{background:"#f0f9ff",color:"#0369a1",border:"1px solid #bae6fd",borderRadius:7,
+               padding:"7px 10px",fontSize:13,cursor:"pointer"}},"\u270f\ufe0f"),
+      React.createElement("button",{onClick:props.onExport,
+        style:{background:"#f0fdf4",color:"#16a34a",border:"1px solid #bbf7d0",borderRadius:7,
+               padding:"7px 10px",fontSize:13,cursor:"pointer"}},"\ud83d\udcbe"),
+      React.createElement("button",{onClick:props.onDel,
+        style:{background:"#fff1f1",color:"#dc2626",border:"1px solid #fecaca",borderRadius:7,
+               padding:"7px 10px",fontSize:13,cursor:"pointer"}},"\ud83d\uddd1")
+    )
+  );
+}
+
+function ApprentICard(props){
+  var infos=props.infos;
+  var ts=calcScores(LS.getTp(infos.id),TPS);
+  var es=calcScores(LS.getEv(infos.id),EVS);
+  var note=globalNote(ts,es);
+  var nbTp=TPS.filter(function(tp){return ts[tp]&&Object.values(ts[tp].ss).some(function(s){return s!=null;});}).length;
+  var nbEv=EVS.filter(function(ev){return es[ev]&&Object.values(es[ev].ss).some(function(s){return s!=null;});}).length;
+  var finals=calcFinals(ts,es);
+  var nbSC=SC.filter(function(sc){return finals[sc.code]!=null;}).length;
+  var nom=[infos.prenom,infos.nom].filter(Boolean).join(" ")||"Apprenti sans nom";
+  return React.createElement("div",{className:"card",style:{display:"flex",flexDirection:"column",gap:10}},
+    React.createElement("div",{onClick:props.onOpen,style:{cursor:"pointer"}},
+      React.createElement("div",{style:{display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:8}},
+        React.createElement("div",null,
+          React.createElement("div",{style:{fontSize:15,fontWeight:600}},nom),
+          infos.entreprise&&React.createElement("div",{style:{fontSize:12,color:"#6b7280",marginTop:2}},infos.entreprise),
+          infos.promotion&&React.createElement("div",{style:{fontSize:11,color:"#9ca3af"}},
+            infos.promotion+(infos.annee?" - "+infos.annee:""))
+        ),
+        note!=null&&React.createElement("div",{style:{textAlign:"center",background:nC(note),borderRadius:8,padding:"5px 12px",flexShrink:0}},
+          React.createElement("div",{style:{fontSize:10,fontWeight:700,color:nT(note)}},"Moy."),
+          React.createElement("div",{style:{fontSize:18,fontWeight:700,color:nT(note),lineHeight:1}},note+"/20")
+        )
+      ),
+      React.createElement("div",{style:{display:"flex",gap:12,marginTop:10,fontSize:12,color:"#6b7280"}},
+        React.createElement("span",null,"TP: "+nbTp),
+        React.createElement("span",null,"EV: "+nbEv),
+        React.createElement("span",null,nbSC+"/15 sous-comp.")
+      ),
+      nbSC>0&&React.createElement("div",{style:{marginTop:8,height:6,background:"#e5e7eb",borderRadius:3,overflow:"hidden"}},
+        React.createElement("div",{style:{height:"100%",width:Math.round(nbSC/15*100)+"%",background:"#2563eb",borderRadius:3}})
+      )
+    ),
+    React.createElement("div",{style:{display:"flex",gap:6,borderTop:"1px solid #f0f0f0",paddingTop:8}},
+      React.createElement("button",{onClick:props.onOpen,
+        style:{flex:1,background:"#2563eb",color:"#fff",border:"none",borderRadius:7,padding:"7px",
+               fontSize:12,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}},"Ouvrir"),
+      React.createElement("button",{onClick:props.onExport,
+        style:{background:"#f0fdf4",color:"#16a34a",border:"1px solid #bbf7d0",borderRadius:7,
+               padding:"7px 10px",fontSize:13,cursor:"pointer"}},"\ud83d\udcbe"),
+      React.createElement("button",{onClick:props.onDel,
+        style:{background:"#fff1f1",color:"#dc2626",border:"1px solid #fecaca",borderRadius:7,
+               padding:"7px 10px",fontSize:13,cursor:"pointer"}},"\ud83d\uddd1")
+    )
+  );
+}
+
+function InfosPage(props){
+  var infos=props.infos,setInfos=props.setInfos;
+  var fields=[["nom","Nom"],["prenom","Prenom"],["promotion","Promotion"],
+    ["etablissement","Etablissement"],["entreprise","Entreprise"],
+    ["tuteur","Tuteur entreprise"],["formateur","Formateur referent"],["annee","Annee scolaire"]];
+  return React.createElement("div",{style:{maxWidth:560}},
+    React.createElement("h1",{style:{fontSize:18,fontWeight:600,marginBottom:"1rem"}},"Informations apprenti(e)"),
+    React.createElement("div",{className:"card",style:{marginBottom:"1rem"}},
+      React.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.8rem"}},
+        fields.map(function(f){
+          return React.createElement("div",{key:f[0],style:f[0]==="etablissement"||f[0]==="entreprise"?{gridColumn:"1/-1"}:{}},
+            React.createElement("label",{style:{display:"block",fontSize:11,fontWeight:600,color:"#4b5563",marginBottom:3}},f[1]),
+            React.createElement("input",{value:infos[f[0]]||"",
+              onChange:function(e){setInfos({[f[0]]:e.target.value});}})
+          );
+        })
+      )
+    ),
+    React.createElement("div",{className:"card"},
+      React.createElement("div",{style:{fontSize:12,fontWeight:600,marginBottom:8}},"Bareme de notation"),
+      React.createElement("div",{style:{display:"flex",gap:5,flexWrap:"wrap"}},
+        LEVELS.map(function(l){
+          return React.createElement("div",{key:l.key,
+            style:{padding:"4px 9px",borderRadius:5,background:l.bg,fontSize:11,fontWeight:600,color:l.fg}},
+            l.short+" "+(l.pct!=null?Math.round(l.pct*100)+"%":"exclu"));
+        })
+      )
+    )
+  );
+}
+
+function SynthesePage(props){
+  var tpScores=props.tpScores,evScores=props.evScores,finals=props.finals,nom=props.nom;
+  var activeTp=TPS.filter(function(tp){return Object.values(tpScores[tp]&&tpScores[tp].ss||{}).some(function(s){return s!=null;});});
+  var activeEv=EVS.filter(function(ev){return Object.values(evScores[ev]&&evScores[ev].ss||{}).some(function(s){return s!=null;});});
+  var allSessions=activeTp.concat(activeEv);
+  var showTp=activeTp.length?activeTp:TPS.slice(0,4);
+  var showEv=activeEv.length?activeEv:EVS.slice(0,4);
+  var show=showTp.concat(showEv);
+
+  function getScore(session){
+    if(TPS.includes(session)) return tpScores[session];
+    return evScores[session];
+  }
+
+  return React.createElement("div",null,
+    React.createElement("h1",{style:{fontSize:18,fontWeight:600,marginBottom:"1rem"}},"Synthese - "+nom),
+    React.createElement("div",{className:"card",style:{overflowX:"auto",padding:0}},
+      React.createElement("table",{style:{borderCollapse:"collapse",fontSize:11,width:"100%",minWidth:380}},
+        React.createElement("thead",null,
+          React.createElement("tr",null,
+            React.createElement("th",{style:{padding:"7px 10px",textAlign:"left",background:"#1a2332",color:"#fff",fontSize:10,position:"sticky",left:0,minWidth:165}},"Sous-competence"),
+            showTp.length>0&&React.createElement("th",{style:{padding:"4px 6px",background:"#1a3a5c",color:"#93c5fd",fontSize:9,fontWeight:600,textAlign:"center"},"colSpan":showTp.length},"TP"),
+            showEv.length>0&&React.createElement("th",{style:{padding:"4px 6px",background:"#3a1a5c",color:"#c4b5fd",fontSize:9,fontWeight:600,textAlign:"center"},"colSpan":showEv.length},"EV"),
+            React.createElement("th",{style:{padding:"7px 5px",textAlign:"center",background:"#0f1a26",color:"#fbbf24",fontSize:10,minWidth:52}},"Final")
+          ),
+          React.createElement("tr",null,
+            React.createElement("td",{style:{padding:"4px 10px",background:"#243447",color:"#7fa3c4",fontSize:10,fontWeight:600,position:"sticky",left:0}},"Note /20"),
+            showTp.map(function(tp){
+              var n=tpScores[tp]&&tpScores[tp].note;
+              return React.createElement("td",{key:tp,style:{textAlign:"center",padding:"4px 3px",
+                background:n!=null?nC(n):"#1a3a5c",color:n!=null?nT(n):"#93c5fd",fontWeight:700,fontSize:10}},
+                React.createElement("div",{style:{fontSize:8,opacity:0.7}},tp),
+                n!=null?n:"");
+            }),
+            showEv.map(function(ev){
+              var n=evScores[ev]&&evScores[ev].note;
+              return React.createElement("td",{key:ev,style:{textAlign:"center",padding:"4px 3px",
+                background:n!=null?nC(n):"#3a1a5c",color:n!=null?nT(n):"#c4b5fd",fontWeight:700,fontSize:10}},
+                React.createElement("div",{style:{fontSize:8,opacity:0.7}},ev),
+                n!=null?n:"");
+            }),
+            React.createElement("td",{style:{background:"#0f1a26"}})
+          )
+        ),
+        React.createElement("tbody",null,
+          SC.map(function(sc,i){
+            var fin=finals[sc.code];
+            var bg=i%2?"#f9fafb":"#fff";
+            return React.createElement("tr",{key:sc.code},
+              React.createElement("td",{style:{padding:"5px 10px",borderLeft:"3px solid "+CC[sc.p].bg,background:bg,position:"sticky",left:0}},
+                React.createElement("span",{style:{fontSize:10,fontWeight:700,color:CC[sc.p].bg,marginRight:5}},sc.code),
+                React.createElement("span",{style:{fontSize:10}},sc.lbl.length>40?sc.lbl.slice(0,40)+"...":sc.lbl)
+              ),
+              showTp.map(function(tp){
+                var s=tpScores[tp]&&tpScores[tp].ss[sc.code];
+                return React.createElement("td",{key:tp,style:{textAlign:"center",padding:"3px",
+                  background:sC(s),color:sT(s),fontWeight:600,fontSize:11}},
+                  s!=null?Math.round(s*100)+"%":"");
+              }),
+              showEv.map(function(ev){
+                var s=evScores[ev]&&evScores[ev].ss[sc.code];
+                return React.createElement("td",{key:ev,style:{textAlign:"center",padding:"3px",
+                  background:sC(s),color:sT(s),fontWeight:600,fontSize:11}},
+                  s!=null?Math.round(s*100)+"%":"");
+              }),
+              React.createElement("td",{style:{textAlign:"center",padding:"3px 5px",
+                background:sC(fin),color:sT(fin),fontWeight:700,fontSize:12,borderLeft:"1px solid #e5e7eb"}},
+                fin!=null?Math.round(fin*100)+"%":"")
+            );
+          })
+        )
+      ),
+      allSessions.length===0&&React.createElement("p",{style:{padding:"1.5rem",color:"#6b7280",textAlign:"center"}},"Aucune evaluation saisie.")
+    )
+  );
+}
+
+function RadarPage(props){
+  var finals=props.finals;
+  var has=SC.some(function(sc){return finals[sc.code]!=null&&finals[sc.code]>0;});
+  return React.createElement("div",{style:{maxWidth:680}},
+    React.createElement("h1",{style:{fontSize:18,fontWeight:600,marginBottom:"1rem"}},"Radar de progression"),
+    React.createElement("div",{className:"card"},
+      !has?React.createElement("p",{style:{color:"#6b7280",textAlign:"center",padding:"2rem"}},"Aucune evaluation saisie."):
+        React.createElement(RadarSVG,{finals:finals}),
+      React.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(148px,1fr))",gap:5,marginTop:"1rem",paddingTop:"1rem",borderTop:"1px solid #e5e7eb"}},
+        SC.map(function(sc){
+          var s=finals[sc.code];
+          return React.createElement("div",{key:sc.code,style:{display:"flex",alignItems:"center",gap:6,padding:"5px 7px",borderRadius:6,background:"#f9fafb"}},
+            React.createElement("span",{style:{fontSize:10,fontWeight:700,color:CC[sc.p].bg,minWidth:30}},sc.code),
+            React.createElement("div",{style:{flex:1,height:5,borderRadius:3,background:"#e5e7eb",overflow:"hidden"}},
+              React.createElement("div",{style:{height:"100%",width:(s!=null?Math.round(s*100):0)+"%",background:CC[sc.p].mid,borderRadius:3}})
+            ),
+            React.createElement("span",{style:{fontSize:11,fontWeight:600,color:s!=null?sT(s):"#9ca3af",minWidth:32,textAlign:"right"}},
+              s!=null?Math.round(s*100)+"%":"-")
+          );
+        })
+      )
+    )
+  );
+}
+
+function CloudModal(props){
+  var saved=LS.getCloud()||{apiKey:"",binId:""};
+  var [apiKey,setApiKey]=useState(saved.apiKey||"");
+  var [binId,setBinId]=useState(saved.binId||"");
+  var [status,setStatus]=useState(null);
+  var [msg,setMsg]=useState("");
+  var [lastSync,setLastSync]=useState(saved.lastSync||null);
+  var [showQR,setShowQR]=useState(false);
+  var [copyOk,setCopyOk]=useState(false);
+  var qrRef=useRef(null);
+  var qrObj=useRef(null);
+
+  var ck=cleanStr(apiKey);
+  var cb=cleanStr(binId);
+  var binOk=cb.length>=20&&/^[a-f0-9]+$/i.test(cb);
+  var connected=!!(ck&&binOk);
+
+  // Construit l'URL de partage avec hash encodé
+  function getShareUrl(){
+    return window.location.href.split("#")[0]+buildCloudHash(ck,cb);
+  }
+
+  function handleCopyLink(){
+    var url=getShareUrl();
+    if(navigator.clipboard){
+      navigator.clipboard.writeText(url).then(function(){setCopyOk(true);setTimeout(function(){setCopyOk(false);},2500);});
+    } else {
+      var ta=document.createElement("textarea");ta.value=url;document.body.appendChild(ta);
+      ta.select();document.execCommand("copy");document.body.removeChild(ta);
+      setCopyOk(true);setTimeout(function(){setCopyOk(false);},2500);
+    }
+  }
+
+  useEffect(function(){
+    if(showQR&&qrRef.current&&connected){
+      if(qrObj.current){qrObj.current.clear();qrObj.current.makeCode(getShareUrl());}
+      else{
+        qrObj.current=new QRCode(qrRef.current,{
+          text:getShareUrl(),width:200,height:200,
+          colorDark:"#1a2332",colorLight:"#ffffff",
+          correctLevel:QRCode.CorrectLevel.M
+        });
+      }
+    }
+  },[showQR,ck,cb]);
+
+  function persist(k,b,ls){LS.setCloud({apiKey:cleanStr(k),binId:cleanStr(b),lastSync:ls||lastSync});}
+
+  async function handleCreate(){
+    if(!ck){setMsg("Entrez d abord votre cle API.");return;}
+    setStatus("loading");setMsg("Creation...");
+    try{var id=await cloudCreate(ck);setBinId(id);persist(ck,id,null);
+      setStatus("ok");setMsg("OK Bin cree : "+id);}
+    catch(e){setStatus("error");setMsg("Erreur: "+e.message);}
+  }
+  async function handlePush(){
+    if(!connected){setMsg("Bin ID invalide.");return;}
+    setStatus("loading");setMsg("Envoi...");
+    try{
+      var payload=props.getPayload();
+      var kb=await cloudPush({apiKey:ck,binId:cb},payload);
+      var now=new Date().toLocaleString("fr-FR");
+      persist(ck,cb,now);setLastSync(now);
+      setStatus("ok");setMsg("OK Envoye ("+kb+" Ko) - "+now);
+    }catch(e){setStatus("error");setMsg("Erreur: "+e.message);}
+  }
+  async function handlePull(){
+    if(!connected){setMsg("Bin ID invalide.");return;}
+    if(!confirm("Remplacer les donnees locales par celles du cloud ?")) return;
+    setStatus("loading");setMsg("Reception...");
+    try{
+      var record=await cloudPull({apiKey:ck,binId:cb});
+      props.onSync(record);
+      var now=new Date().toLocaleString("fr-FR");
+      persist(ck,cb,now);setLastSync(now);
+      setStatus("ok");setMsg("OK Donnees recues - "+now);
+    }catch(e){setStatus("error");setMsg("Erreur: "+e.message);}
+  }
+  async function handleTest(){
+    if(!connected){setMsg("Bin ID invalide ("+cb.length+" car.)");return;}
+    setStatus("loading");setMsg("Test...");
+    try{await cloudPull({apiKey:ck,binId:cb});setStatus("ok");setMsg("OK Connexion etablie");}
+    catch(e){setStatus("error");setMsg("Erreur: "+e.message);}
+  }
+
+  return React.createElement("div",{className:"modal-bg",
+    onClick:function(e){if(e.target===e.currentTarget) props.onClose();}},
+    React.createElement("div",{className:"modal"},
+      React.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:"1rem"}},
+        React.createElement("div",null,
+          React.createElement("h2",{style:{fontSize:16,fontWeight:700}},"\u2601\ufe0f Sync cloud (JSONBin.io)"),
+          React.createElement("p",{style:{fontSize:11,color:"#6b7280",marginTop:1}},"Gratuit jusqu a 10 apprentis bien remplis")
+        ),
+        React.createElement("button",{onClick:props.onClose,
+          style:{background:"none",border:"none",fontSize:22,color:"#9ca3af",padding:"4px 8px",cursor:"pointer"}},
+          "\u2715")
+      ),
+      React.createElement("div",{style:{background:"#eff6ff",borderRadius:8,padding:"9px 12px",marginBottom:"1rem",fontSize:12,color:"#1d4ed8",lineHeight:1.7}},
+        "Configuration : compte gratuit sur jsonbin.io -> Dashboard -> API Keys -> copier la Master Key -> saisir ci-dessous -> Creer un espace -> puis utilisez le bouton Partager pour acceder depuis vos autres appareils sans ressaisir."
+      ),
+      React.createElement("div",{style:{display:"flex",flexDirection:"column",gap:10,marginBottom:"1rem"}},
+        React.createElement("div",null,
+          React.createElement("label",{style:{display:"block",fontSize:11,fontWeight:600,color:"#4b5563",marginBottom:3}},
+            "Cle API (Master Key)"+(ck?" - "+ck.length+" car. - "+ck.slice(0,8)+"...":"")),
+          React.createElement("input",{type:"password",value:apiKey,autoCapitalize:"none",autoCorrect:"off",spellCheck:"false",
+            placeholder:"$2a$10$...",
+            onChange:function(e){setApiKey(e.target.value);persist(e.target.value,binId,null);},
+            onPaste:function(e){e.preventDefault();var v=cleanStr(e.clipboardData.getData("text"));setApiKey(v);persist(v,binId,null);}})
+        ),
+        React.createElement("div",null,
+          React.createElement("label",{style:{display:"block",fontSize:11,fontWeight:600,color:"#4b5563",marginBottom:3}},
+            "Bin ID"+(binId?" - "+(binOk?"OK "+cb.length+" car.":"INVALIDE "+cb.length+" car."):""),
+            binId&&React.createElement("span",{style:{color:binOk?"#16a34a":"#dc2626",marginLeft:4}},binOk?"✓":"⚠")),
+          React.createElement("input",{value:binId,autoCapitalize:"none",autoCorrect:"off",spellCheck:"false",
+            placeholder:"64abc123def456789012345",
+            style:{borderColor:binId&&!binOk?"#dc2626":undefined},
+            onChange:function(e){setBinId(e.target.value);persist(apiKey,e.target.value,null);},
+            onPaste:function(e){e.preventDefault();var v=cleanStr(e.clipboardData.getData("text"));setBinId(v);persist(apiKey,v,null);}})
+        )
+      ),
+      React.createElement("div",{style:{display:"flex",flexDirection:"column",gap:8}},
+        !binId&&ck&&React.createElement("button",{onClick:handleCreate,disabled:status==="loading",
+          style:{background:"#7c3aed",color:"#fff",border:"none",borderRadius:8,padding:"11px",
+                 fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}},
+          status==="loading"?"Creation...":"Creer un espace de stockage"),
+        connected&&React.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}},
+          React.createElement("button",{onClick:handlePush,disabled:status==="loading",
+            style:{background:"#16a34a",color:"#fff",border:"none",borderRadius:8,padding:"11px",
+                   fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}},
+            status==="loading"?"...":"Envoyer"),
+          React.createElement("button",{onClick:handlePull,disabled:status==="loading",
+            style:{background:"#2563eb",color:"#fff",border:"none",borderRadius:8,padding:"11px",
+                   fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}},
+            status==="loading"?"...":"Recevoir")
+        ),
+        connected&&React.createElement("button",{onClick:handleTest,disabled:status==="loading",
+          style:{background:"#f0f9ff",color:"#0369a1",border:"1px solid #bae6fd",borderRadius:8,
+                 padding:"8px",fontSize:12,cursor:"pointer",fontFamily:"inherit"}},
+          "Tester la connexion"),
+        connected&&React.createElement("div",{style:{borderTop:"1px solid #e5e7eb",paddingTop:8,marginTop:2}},
+          React.createElement("p",{style:{fontSize:11,color:"#6b7280",marginBottom:6,fontWeight:600}},
+            "\uD83D\uDCF1 Acc\u00e8s depuis un autre appareil"),
+          React.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}},
+            React.createElement("button",{onClick:handleCopyLink,
+              style:{background:copyOk?"#16a34a":"#f8fafc",color:copyOk?"#fff":"#374151",
+                     border:"1px solid "+(copyOk?"#16a34a":"#d1d5db"),borderRadius:8,
+                     padding:"9px",fontSize:12,fontWeight:600,cursor:"pointer",fontFamily:"inherit",
+                     transition:"all .2s"}},
+              copyOk?"\u2713 Lien copi\u00e9 !":"\uD83D\uDCCB Copier le lien"),
+            React.createElement("button",{onClick:function(){setShowQR(!showQR);},
+              style:{background:showQR?"#1a2332":"#f8fafc",color:showQR?"#fff":"#374151",
+                     border:"1px solid "+(showQR?"#1a2332":"#d1d5db"),borderRadius:8,
+                     padding:"9px",fontSize:12,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}},
+              "\uD83D\uDCF7 QR code")
+          ),
+          showQR&&React.createElement("div",{style:{marginTop:10,display:"flex",flexDirection:"column",alignItems:"center",gap:6}},
+            React.createElement("div",{ref:qrRef,style:{background:"#fff",padding:8,borderRadius:8,border:"1px solid #e5e7eb",display:"inline-block"}}),
+            React.createElement("p",{style:{fontSize:10,color:"#9ca3af",textAlign:"center",maxWidth:220}},
+              "Scannez ce QR code depuis votre t\u00e9l\u00e9phone pour ouvrir l'appli avec la connexion cloud d\u00e9j\u00e0 configur\u00e9e.")
+          )
+        )
+      ),
+      msg&&React.createElement("div",{style:{marginTop:10,padding:"9px 12px",borderRadius:7,wordBreak:"break-word",fontSize:12,fontWeight:500,
+        background:status==="ok"?"#f0fdf4":status==="error"?"#fff1f1":"#f8fafc",
+        color:status==="ok"?"#166534":status==="error"?"#dc2626":"#4b5563"}},msg),
+      lastSync&&!msg&&React.createElement("div",{style:{fontSize:11,color:"#9ca3af",textAlign:"center",marginTop:8}},"Derniere sync : "+lastSync)
+    )
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
+
+</script>
+</body>
+</html>
